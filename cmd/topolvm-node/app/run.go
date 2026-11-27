@@ -100,6 +100,9 @@ func subMain(ctx context.Context) error {
 			}
 			lvmd.SetLVMCommandPrefix(config.lvmd.LVMCommandPrefix)
 		}
+		if config.lvmd.LVMCommandWarningThreshold != nil {
+			lvmd.SetLVMCommandWarningThreshold(config.lvmd.LVMCommandWarningThreshold.Duration)
+		}
 
 		lvService, vgService = lvmd.NewEmbeddedServiceClients(
 			ctx,

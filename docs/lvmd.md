@@ -40,6 +40,7 @@ device-classes:
 | ---------------- | ------------------------ | ------------------------ | ----------------------------------- |
 | `socket-name`    | string                   | `/run/topolvm/lvmd.sock` | Unix domain socket endpoint of gRPC |
 | `device-classes` | `map[string]DeviceClass` | -                        | The device-class settings           |
+| `lvm-command-warning-threshold` | duration | `5m` | How long an LVM command that changes LVM state, such as `lvcreate`, may run before a warning is logged. The warning is repeated at this interval. `0s` disables it. |
 
 The device-class settings can be specified in the following fields:
 
