@@ -685,7 +685,16 @@ func (s controllerServerNoLocked) ControllerExpandVolume(ctx context.Context, re
 	}
 
 	if capacity < (requestCapacityBytes - currentSize.Value()) {
-		return nil, status.Error(codes.Internal, "not enough space")
+		// In CSI spec, OUT_OF_RANGE is the error for a capacity range that the plugin does not allow.
+		// For external-resizer it is a final error: it marks the PVC as ControllerResizeInfeasible,
+		// and when the user lowers the requested size of the PVC, it retries with the new size.
+		// After a non-final error, it continues with the previous size.
+		// A pending expansion gets the same final error for that reason.
+		// - https://github.com/container-storage-interface/spec/blob/release-1.13/spec.md#controllerexpandvolume-errors
+		// - https://github.com/kubernetes-csi/external-resizer/blob/v2.2.1/pkg/util/util.go#L242-L286
+		// - https://github.com/kubernetes-csi/external-resizer/blob/v2.2.1/pkg/controller/expand_and_recover.go#L90-L103
+		return nil, status.Errorf(codes.OutOfRange, "not enough space: requested=%d bytes, current=%d bytes, available=%d bytes",
+			requestCapacityBytes, currentSize.Value(), capacity)
 	}
 
 	logger.Info("ControllerExpandVolume triggering lvService.ExpandVolume")
