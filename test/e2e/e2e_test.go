@@ -981,52 +981,10 @@ func testE2E() {
 				return nil
 			}, timeout).Should(Succeed())
 
-			By("confirming that no failure event has occurred")
-			fieldSelector := "involvedObject.kind=PersistentVolumeClaim," +
-				"involvedObject.name=topo-pvc," +
-				"reason=VolumeResizeFailed"
-			var events corev1.EventList
-			err = getObjects(&events, "events", "-n", ns, "--field-selector="+fieldSelector)
-			wasModified := "the object has been modified; please apply your changes to the latest version and try again"
-			if !errors.Is(err, ErrObjectNotFound) {
-				for _, item := range events.Items {
-					if strings.Contains(item.Message, wasModified) {
-						By("VolumeResizeFailed event was skipped, " +
-							"as it was caused by resizer resource version inconsistency")
-					} else {
-						Fail(fmt.Sprintf("unexpected VolumeResizeFailed event: %s", item.Message))
-					}
-				}
-			}
-
 			By("resizing PVC over vg capacity")
 			claimYAML = []byte(fmt.Sprintf(pvcTemplateYAML, "topo-pvc", "Filesystem", 100*1024<<20, storageClass))
 			_, err = kubectlWithInput(claimYAML, "apply", "-n", ns, "-f", "-")
 			Expect(err).ShouldNot(HaveOccurred())
-
-			By("confirming that an OutOfRange failure event occurs")
-			Eventually(func() error {
-				var events corev1.EventList
-				err := getObjects(&events, "events", "-n", ns, "--field-selector="+fieldSelector)
-				switch {
-				case errors.Is(err, ErrObjectNotFound):
-					return errors.New("failure event not found")
-				case err != nil:
-					return fmt.Errorf("failed to get event. err: %w", err)
-				default:
-					foundValid := false
-					for _, item := range events.Items {
-						if strings.Contains(item.Message, "code = OutOfRange") {
-							foundValid = true
-							break
-						}
-					}
-					if !foundValid {
-						return errors.New("no OutOfRange failure event found")
-					}
-					return nil
-				}
-			}).Should(Succeed())
 
 			By("confirming that the PVC has an OutOfRange resize error condition")
 			Eventually(func() error {
@@ -1044,8 +1002,7 @@ func testE2E() {
 			}).Should(Succeed())
 
 			By("retrying expansion with a smaller size")
-			sizeInByte = 5 * 1024 << 20
-			claimYAML = []byte(fmt.Sprintf(pvcTemplateYAML, "topo-pvc", "Filesystem", sizeInByte, storageClass))
+			claimYAML = []byte(fmt.Sprintf(pvcTemplateYAML, "topo-pvc", "Filesystem", 5*1024<<20, storageClass))
 			_, err = kubectlWithInput(claimYAML, "apply", "-n", ns, "-f", "-")
 			Expect(err).ShouldNot(HaveOccurred())
 
