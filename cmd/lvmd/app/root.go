@@ -79,6 +79,9 @@ func subMain(parentCtx context.Context) error {
 		}
 		command.SetLVMCommandPrefix(config.LVMCommandPrefix)
 	}
+	if config.LVMCommandWarningThreshold != nil {
+		command.SetLVMCommandWarningThreshold(config.LVMCommandWarningThreshold.Duration)
+	}
 
 	vgs, err := command.ListVolumeGroups(parentCtx)
 	if err != nil {
