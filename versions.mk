@@ -55,15 +55,15 @@ ENVTEST_KUBERNETES_VERSION := $(shell echo $(KUBERNETES_VERSION) | cut -d "." -f
 
 # CSI sidecar versions
 # https://github.com/kubernetes-csi/external-provisioner/releases
-EXTERNAL_PROVISIONER_VERSION := 6.2.1
+EXTERNAL_PROVISIONER_VERSION := 6.4.1
 # https://github.com/kubernetes-csi/external-resizer/releases
-EXTERNAL_RESIZER_VERSION := 2.2.1
+EXTERNAL_RESIZER_VERSION := 2.3.1
 # https://github.com/kubernetes-csi/external-snapshotter/releases
-EXTERNAL_SNAPSHOTTER_VERSION := 8.6.0
+EXTERNAL_SNAPSHOTTER_VERSION := 8.7.1
 # https://github.com/kubernetes-csi/livenessprobe/releases
-LIVENESSPROBE_VERSION := 2.20.0
+LIVENESSPROBE_VERSION := 2.20.1
 # https://github.com/kubernetes-csi/node-driver-registrar/releases
-NODE_DRIVER_REGISTRAR_VERSION := 2.18.0
+NODE_DRIVER_REGISTRAR_VERSION := 2.18.1
 
 # The container version of kind must be with the digest.
 # ref. https://github.com/kubernetes-sigs/kind/releases
