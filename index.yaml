@@ -4,6 +4,31 @@ entries:
   - annotations:
       artifacthub.io/images: |
         - name: topolvm-with-sidecar
+          image: ghcr.io/topolvm/topolvm-with-sidecar:0.43.0
+        - name: topolvm-with
+          image: ghcr.io/topolvm/topolvm:0.43.0
+      artifacthub.io/license: Apache-2.0
+    apiVersion: v2
+    appVersion: 0.43.0
+    created: "2026-12-02T02:07:26.295000027Z"
+    dependencies:
+    - condition: cert-manager.enabled
+      name: cert-manager
+      repository: https://charts.jetstack.io
+      version: ~1.17.x
+    description: Topolvm
+    digest: 94e5b039bdc3d4a61f92749bfb4683a3400a39cc7c46bb98e389d30723d81202
+    home: https://github.com/topolvm/topolvm
+    name: topolvm
+    sources:
+    - https://github.com/topolvm/topolvm
+    type: application
+    urls:
+    - https://github.com/topolvm/topolvm/releases/download/topolvm-chart-v17.4.0/topolvm-17.4.0.tgz
+    version: 17.4.0
+  - annotations:
+      artifacthub.io/images: |
+        - name: topolvm-with-sidecar
           image: ghcr.io/topolvm/topolvm-with-sidecar:0.42.1
         - name: topolvm-with
           image: ghcr.io/topolvm/topolvm:0.42.1
@@ -1535,4 +1560,4 @@ entries:
     urls:
     - https://github.com/topolvm/topolvm/releases/download/topolvm-chart-v2.0.1/topolvm-2.0.1.tgz
     version: 2.0.1
-generated: "2026-11-05T01:42:24.525286712Z"
+generated: "2026-12-02T02:07:26.295246851Z"
