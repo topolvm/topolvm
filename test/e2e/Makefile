@@ -255,6 +255,8 @@ common/create-vg:
 			$$($(SUDO) losetup -j $(BACKING_STORE)/backing_store$(ID)_$$((i*2+1)) | cut -d: -f1) \
 			$$($(SUDO) losetup -j $(BACKING_STORE)/backing_store$(ID)_$$((i*2+2)) | cut -d: -f1); \
 	done
+	# Tag one of the PVs in node$(ID)-raid1-2 for testing physical-volumes of lvcreate-option-classes.
+	$(SUDO) pvchange --addtag e2e-single-pv $$($(SUDO) losetup -j $(BACKING_STORE)/backing_store$(ID)_6 | cut -d: -f1)
 
 	# Create Volume Group for thinpool
 	truncate --size=5G $(BACKING_STORE)/backing_store$(ID)_7

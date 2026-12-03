@@ -27,3 +27,8 @@ lvcreate-option-classes:
   - name: "raid1"
     options:
       - "--type=raid1"
+  - name: "single-pv"
+    options:
+      - "--alloc=cling"
+    physical-volumes:
+      - "@e2e-single-pv"
