@@ -36,10 +36,11 @@ device-classes:
       - --type=raid1
 ```
 
-| Name             | Type                     | Default                  | Description                         |
-| ---------------- | ------------------------ | ------------------------ | ----------------------------------- |
-| `socket-name`    | string                   | `/run/topolvm/lvmd.sock` | Unix domain socket endpoint of gRPC |
-| `device-classes` | `map[string]DeviceClass` | -                        | The device-class settings           |
+| Name                      | Type                    | Default                  | Description                          |
+| ------------------------- | ----------------------- | ------------------------ | ------------------------------------ |
+| `socket-name`             | string                  | `/run/topolvm/lvmd.sock` | Unix domain socket endpoint of gRPC  |
+| `device-classes`          | `[]DeviceClass`         | -                        | The device-class settings            |
+| `lvcreate-option-classes` | `[]LvcreateOptionClass` | -                        | The lvcreate-option-class settings   |
 
 The device-class settings can be specified in the following fields:
 
@@ -59,6 +60,47 @@ The device-class settings can be specified in the following fields:
 > stripe: 2
 > lvcreate-options: ["--mirrors=1"]
 > ```
+
+The lvcreate-option-class settings can be specified in the following fields.
+An lvcreate-option-class is selected with the `topolvm.io/lvcreate-option-class` StorageClass parameter.
+When it is selected, `stripe`, `stripe-size`, and `lvcreate-options` of the device-class are not used.
+
+| Name               | Type     | Default | Description                                                                                                                                   |
+| ------------------ | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`             | string   | -       | The name of an lvcreate-option-class.                                                                                                         |
+| `options`          | []string | -       | Extra arguments to pass to `lvcreate`, e.g. `["--type=raid1"]`.                                                                               |
+| `physical-volumes` | []string | -       | **Experimental.** PVs (device paths or `@tag`s) to allocate the logical volumes from. Supported only for thick device-classes. See [below](#restricting-allocation-to-specific-pvs-experimental). |
+
+```yaml
+lvcreate-option-classes:
+  - name: raid1
+    options:
+      - --type=raid1
+  - name: single-pv
+    options:
+      - --alloc=cling
+    physical-volumes:
+      - "@db"
+```
+
+### Restricting Allocation to Specific PVs (Experimental)
+
+> [!WARNING]
+> This is an experimental feature. Use it at your own risk. It may be changed or removed in the future.
+
+`physical-volumes` restricts the PVs that `lvcreate` allocates the logical volume from.
+The values are passed after the VG name, i.e., `lvcreate ... VG [PV ...]`.
+
+- We recommend PV tags (`@tag`) rather than device paths. Device paths may differ between nodes and may change after a reboot.
+  You can add a tag to a PV with `pvchange --addtag <tag> <PV>`.
+- TopoLVM does not pass the PVs to `lvresize` when expanding a volume. Set `--alloc=cling` in `options` so that LVM saves the allocation policy on the LV and `lvresize` extends the LV only on the PVs it already uses.
+- `physical-volumes` cannot be used with thin device-classes. Creating a volume fails with such a combination.
+
+Known limitations:
+
+- Free space is checked, and scheduling is done, for the whole VG. So creating or expanding a volume can fail even when the VG has enough free space. If the scheduler picks a node where the target PVs are full, the PVC may stay pending.
+- Volumes of other device-classes or lvcreate-option-classes can also use space on the same PVs, unless you restrict them too.
+- On a node without a matching PV, creating a volume always fails.
 
 > [!NOTE]
 > After changing the configuration file, you need to restart LVMd to reflect this change. If LVMd is deployed as a DaemonSet, pod restart is needed after changing the corresponding ConfigMap. If you want to restart LVMd automatically after changing configuration, please use 3rd party tools like [Reloader](https://github.com/stakater/Reloader).

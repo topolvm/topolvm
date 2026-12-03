@@ -24,6 +24,7 @@ const (
 	lvServiceTestThinDC   = lvServiceTestPoolName
 	lvServiceTestTag1     = "testtag1"
 	lvServiceTestTag2     = "testtag2"
+	lvServiceTestPVOC     = "test_pv_option_class"
 )
 
 func setupLVService(ctx context.Context, t *testing.T) (
@@ -89,7 +90,13 @@ func setupLVService(ctx context.Context, t *testing.T) (
 				},
 			},
 		),
-		NewLvcreateOptionClassManager([]*lvmdTypes.LvcreateOptionClass{}),
+		NewLvcreateOptionClassManager([]*lvmdTypes.LvcreateOptionClass{
+			{
+				Name:            lvServiceTestPVOC,
+				Options:         []string{"--alloc=cling"},
+				PhysicalVolumes: []string{loop},
+			},
+		}),
 		notifier,
 	)
 
@@ -205,6 +212,44 @@ func TestLVService_ThickLV(t *testing.T) {
 	_, err = vg.FindVolume(ctx, "test1")
 	if !errors.Is(err, command.ErrNotFound) {
 		t.Error("unexpected error: ", err)
+	}
+}
+
+func TestLVService_PhysicalVolumes(t *testing.T) {
+	ctx := ctrl.LoggerInto(context.Background(), testr.New(t))
+	lvService, count, vg, _ := setupLVService(ctx, t)
+
+	_, err := lvService.CreateLV(context.Background(), &proto.CreateLVRequest{
+		Name:                "thick",
+		DeviceClass:         lvServiceTestThickDC,
+		LvcreateOptionClass: lvServiceTestPVOC,
+		SizeBytes:           1 << 30, // 1 GiB
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if *count != 1 {
+		t.Errorf("is not notified: %d", *count)
+	}
+	if err := vg.Update(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := vg.FindVolume(ctx, "thick"); err != nil {
+		t.Fatal(err)
+	}
+
+	// The configuration error should be reported even when the pool does not have enough space.
+	_, err = lvService.CreateLV(context.Background(), &proto.CreateLVRequest{
+		Name:                "thin",
+		DeviceClass:         lvServiceTestThinDC,
+		LvcreateOptionClass: lvServiceTestPVOC,
+		SizeBytes:           100 << 30, // 100 GiB, more than the free space of the pool
+	})
+	if code := status.Code(err); code != codes.InvalidArgument {
+		t.Errorf("code is not codes.InvalidArgument: %s", code)
+	}
+	if *count != 1 {
+		t.Errorf("unexpected count: %d", *count)
 	}
 }
 

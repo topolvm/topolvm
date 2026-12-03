@@ -75,4 +75,58 @@ func testLVCreateOptions() {
 		Entry("when using lvcreate-options", "create-option-raid1", "topolvm-provisioner-create-option-raid1"),
 		Entry("when using lvcreateOptionClasses", "option-class-raid1", "topolvm-provisioner-option-class-raid1"),
 	)
+
+	It("should allocate LV only on the PVs specified by physical-volumes", func() {
+		By("creating Pod with PVC using the lvcreate-option-class with physical-volumes")
+		storageClassName := "topolvm-provisioner-option-class-single-pv"
+		claimYAML := []byte(fmt.Sprintf(pvcTemplateYAML, "topo-pvc", "Filesystem", 1024<<20, storageClassName))
+		podYaml := []byte(fmt.Sprintf(podVolumeMountTemplateYAML, "ubuntu", "topo-pvc"))
+
+		_, err := kubectlWithInput(claimYAML, "apply", "-n", ns, "-f", "-")
+		Expect(err).ShouldNot(HaveOccurred())
+		_, err = kubectlWithInput(podYaml, "apply", "-n", ns, "-f", "-")
+		Expect(err).ShouldNot(HaveOccurred())
+
+		By("finding the corresponding LV")
+		var lvName string
+		Eventually(func() error {
+			var pvc corev1.PersistentVolumeClaim
+			err := getObjects(&pvc, "pvc", "-n", ns, "topo-pvc")
+			if err != nil {
+				return fmt.Errorf("failed to get PVC. err: %w", err)
+			}
+
+			var lv topolvmv1.LogicalVolume
+			err = getObjects(&lv, "logicalvolumes", pvc.Spec.VolumeName)
+			if err != nil {
+				return fmt.Errorf("failed to get logicalvolume. err: %w", err)
+			}
+			if lv.Status.VolumeID == "" {
+				return fmt.Errorf("logicalvolume is not created yet")
+			}
+			lvName = string(lv.UID)
+			return nil
+		}).Should(Succeed())
+
+		By("checking that the LV is allocated only on the tagged PV")
+		stdout, err := execAtLocal("sudo", nil,
+			"pvs", "--noheadings", "-o", "pv_name", "@e2e-single-pv")
+		Expect(err).ShouldNot(HaveOccurred())
+		taggedPVs := strings.Fields(string(stdout))
+		Expect(taggedPVs).NotTo(BeEmpty())
+
+		stdout, err = execAtLocal("sudo", nil,
+			"lvs", "--noheadings", "--segments", "-o", "devices", "--select", fmt.Sprintf("lv_name=%s", lvName))
+		Expect(err).ShouldNot(HaveOccurred())
+		var devices []string
+		for field := range strings.FieldsSeq(strings.ReplaceAll(string(stdout), ",", " ")) {
+			// each device is printed as "/dev/loopN(extent)"
+			dev, _, _ := strings.Cut(field, "(")
+			devices = append(devices, dev)
+		}
+		Expect(devices).NotTo(BeEmpty())
+		for _, dev := range devices {
+			Expect(taggedPVs).To(ContainElement(dev))
+		}
+	})
 }

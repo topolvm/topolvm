@@ -12,7 +12,8 @@ type storagePool interface {
 	Free(ctx context.Context) (uint64, error)
 	ListVolumes(ctx context.Context) (map[string]*command.LogicalVolume, error)
 	FindVolume(ctx context.Context, name string) (*command.LogicalVolume, error)
-	CreateVolume(ctx context.Context, name string, size uint64, tags []string, stripe uint, stripeSize string, lvcreateOptions []string) error
+	CreateVolume(ctx context.Context, name string, size uint64, tags []string, stripe uint, stripeSize string,
+		lvcreateOptions []string, physicalVolumes []string) error
 }
 
 func storagePoolForDeviceClass(ctx context.Context, dc *lvmdTypes.DeviceClass) (storagePool, error) {

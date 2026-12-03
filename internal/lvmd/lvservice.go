@@ -48,21 +48,20 @@ func (s *lvService) CreateLV(ctx context.Context, req *proto.CreateLVRequest) (*
 	}
 	oc := s.ocmapper.LvcreateOptionClass(req.LvcreateOptionClass)
 
-	requested := uint64(req.GetSizeBytes())
-	free, err := pool.Free(ctx)
-	if err != nil {
-		return nil, status.Errorf(codes.Internal, "failed to get free bytes: %v", err)
-	}
-	if free < requested {
-		logger.Error(err, "not enough space left on VG", "free", free, "requested", requested)
-		return nil, status.Errorf(codes.ResourceExhausted, "no enough space left on VG: free=%d, requested=%d", free, requested)
-	}
-
+	// Resolve the options before checking free space so that configuration errors are
+	// reported as such, rather than as a lack of space.
 	var stripe uint
 	var stripeSize string
 	var lvcreateOptions []string
+	var physicalVolumes []string
 	if oc != nil {
+		if len(oc.PhysicalVolumes) != 0 && dc.Type == lvmdTypes.TypeThin {
+			return nil, status.Errorf(codes.InvalidArgument,
+				"lvcreate-option-class %s has physical-volumes, which are not supported for thin device-class %s",
+				req.LvcreateOptionClass, req.DeviceClass)
+		}
 		lvcreateOptions = oc.Options
+		physicalVolumes = oc.PhysicalVolumes
 	} else if req.LvcreateOptionClass != "" {
 		return nil, status.Error(codes.Internal, fmt.Sprintf("unsupported lvcreate-option-class target: %s", req.LvcreateOptionClass))
 	} else {
@@ -75,11 +74,23 @@ func (s *lvService) CreateLV(ctx context.Context, req *proto.CreateLVRequest) (*
 		}
 	}
 
-	err = pool.CreateVolume(ctx, req.GetName(), requested, req.GetTags(), stripe, stripeSize, lvcreateOptions)
+	requested := uint64(req.GetSizeBytes())
+	free, err := pool.Free(ctx)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to get free bytes: %v", err)
+	}
+	if free < requested {
+		logger.Error(err, "not enough space left on VG", "free", free, "requested", requested)
+		return nil, status.Errorf(codes.ResourceExhausted, "no enough space left on VG: free=%d, requested=%d", free, requested)
+	}
+
+	err = pool.CreateVolume(ctx, req.GetName(), requested, req.GetTags(), stripe, stripeSize, lvcreateOptions, physicalVolumes)
 	if err != nil {
 		logger.Error(err, "failed to create volume",
 			"requested", requested,
-			"tags", req.GetTags())
+			"tags", req.GetTags(),
+			"lvcreateOptionClass", req.LvcreateOptionClass,
+			"physicalVolumes", physicalVolumes)
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 

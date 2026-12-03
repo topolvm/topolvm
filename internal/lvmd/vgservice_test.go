@@ -143,7 +143,7 @@ func TestVGService_GetLVList(t *testing.T) {
 			deviceClass:  vgServiceTestThickDC,
 			volumePrefix: "thick",
 			createVolume: func(volumeName string) error {
-				return vg.CreateVolume(ctx, volumeName, 1<<30, []string{testtag}, 0, "", nil)
+				return vg.CreateVolume(ctx, volumeName, 1<<30, []string{testtag}, 0, "", nil, nil)
 			},
 		},
 		{
@@ -151,7 +151,7 @@ func TestVGService_GetLVList(t *testing.T) {
 			deviceClass:  vgServiceTestThinDC,
 			volumePrefix: "thin",
 			createVolume: func(volumeName string) error {
-				return pool.CreateVolume(ctx, volumeName, 1<<30, []string{testtag}, 0, "", nil)
+				return pool.CreateVolume(ctx, volumeName, 1<<30, []string{testtag}, 0, "", nil, nil)
 			},
 		},
 	}
