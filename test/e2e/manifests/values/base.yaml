@@ -47,6 +47,11 @@ lvmd:
     - name: "raid1"
       options:
         - "--type=raid1"
+    - name: "single-pv"
+      options:
+        - "--alloc=cling"
+      physical-volumes:
+        - "@e2e-single-pv"
 
 node:
   lvmdSocket: /tmp/topolvm/lvmd.sock
@@ -128,6 +133,12 @@ storageClasses:
       additionalParameters:
         '{{ include "topolvm.pluginName" . }}/device-class': "option-class-raid1"
         '{{ include "topolvm.pluginName" . }}/lvcreate-option-class': "raid1"
+  - name: topolvm-provisioner-option-class-single-pv
+    storageClass:
+      isDefaultClass: false
+      additionalParameters:
+        '{{ include "topolvm.pluginName" . }}/device-class': "option-class-raid1"
+        '{{ include "topolvm.pluginName" . }}/lvcreate-option-class': "single-pv"
   - name: topolvm-provisioner-volumehealth
     storageClass:
       isDefaultClass: false
