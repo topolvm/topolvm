@@ -7,11 +7,14 @@ import (
 	"github.com/topolvm/topolvm"
 	topolvmlegacyv1 "github.com/topolvm/topolvm/api/legacy/v1"
 	topolvmv1 "github.com/topolvm/topolvm/api/v1"
+	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/fields"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -23,6 +26,22 @@ const (
 var (
 	group = topolvmv1.GroupVersion.Group
 )
+
+// NodeCacheOptions restricts topolvm-node's cache to its own Node and LogicalVolumes.
+func NodeCacheOptions(nodeName string) cache.Options {
+	// controller-runtime resolves every ByObject entry, but Helm installs only one CRD.
+	var lv client.Object = &topolvmv1.LogicalVolume{}
+	if topolvm.UseLegacy() {
+		lv = &topolvmlegacyv1.LogicalVolume{}
+	}
+
+	return cache.Options{
+		ByObject: map[client.Object]cache.ByObject{
+			&corev1.Node{}: {Field: fields.OneTermEqualSelector("metadata.name", nodeName)},
+			lv:             {Field: fields.OneTermEqualSelector("spec.nodeName", nodeName)},
+		},
+	}
+}
 
 type wrappedReader struct {
 	client client.Reader
