@@ -14,8 +14,12 @@ Kubernetes controller to implement dynamic volume provisioning.
 
 ## Dynamic Volume Provisioning
 
-`topolvm-node` watches [`LogicalVolume`](./crd-logical-volume.md) and creates
-or deletes LVM logical volumes by sending requests to [`LVMd`](./lvmd.md).
+`topolvm-node` watches only [`LogicalVolume`](./logical-volume-crd.md) resources
+whose `spec.nodeName` matches the local node. It sends requests to
+[`LVMd`](./lvmd.md) to create or delete LVM logical volumes.
+
+If you manage the CRD separately, update it before upgrading `topolvm-node`
+so the API server accepts the `spec.nodeName` field selector.
 
 ### Create a Logical Volume
 

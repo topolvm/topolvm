@@ -3,6 +3,7 @@ package client
 import (
 	"fmt"
 	"os"
+	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -10,6 +11,7 @@ import (
 	topolvmlegacyv1 "github.com/topolvm/topolvm/api/legacy/v1"
 	topolvmv1 "github.com/topolvm/topolvm/api/v1"
 	"google.golang.org/grpc/codes"
+	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	corev1 "k8s.io/api/core/v1"
@@ -44,6 +46,32 @@ var (
 )
 
 var _ = Describe("client", func() {
+	DescribeTable("the node cache contains only local LogicalVolumes", func(ctx SpecContext, useLegacy string) {
+		GinkgoT().Setenv("USE_LEGACY", useLegacy)
+		c := NewWrappedClient(k8sDelegatedClient)
+		local, remote := currentLV(10), currentLV(11)
+		for _, lv := range []*topolvmv1.LogicalVolume{local, remote} {
+			Expect(c.Create(ctx, lv)).To(Succeed())
+			DeferCleanup(c.Delete, testCtx, lv)
+		}
+
+		opts := NodeCacheOptions(local.Spec.NodeName)
+		opts.Scheme = scheme
+		nodeCache, err := cache.New(testEnv.Config, opts)
+		Expect(err).NotTo(HaveOccurred())
+		done := make(chan error, 1)
+		go func() { done <- nodeCache.Start(ctx) }()
+		DeferCleanup(func() error { return <-done })
+		Expect(nodeCache.WaitForCacheSync(ctx)).To(BeTrue())
+
+		var volumes topolvmv1.LogicalVolumeList
+		Expect(NewWrappedReader(nodeCache, scheme).List(ctx, &volumes)).To(Succeed())
+		Expect(volumes.Items).To(ConsistOf(HaveField("Name", local.Name)))
+	},
+		Entry("current API", "", SpecTimeout(10*time.Second)),
+		Entry("legacy API", "true", SpecTimeout(10*time.Second)),
+	)
+
 	Context("current env", func() {
 		BeforeEach(func() {
 			_ = os.Setenv("USE_LEGACY", "")
