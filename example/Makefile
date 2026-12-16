@@ -41,10 +41,11 @@ run:
 		$(MAKE) build/topolvm.img; \
 		$(KIND) load image-archive --name=$(KIND_CLUSTER_NAME) build/topolvm.img; \
 	fi
-	$(KUBECTL) apply -f https://github.com/cert-manager/cert-manager/releases/download/$(CERT_MANAGER_VERSION)/cert-manager.crds.yaml
-	$(KUBECTL) create namespace topolvm-system
 	$(HELM) repo add jetstack https://charts.jetstack.io
 	$(HELM) repo update
+	$(HELM) install --namespace=cert-manager --create-namespace cert-manager jetstack/cert-manager \
+		--version $(CERT_MANAGER_VERSION) --set crds.enabled=true --wait
+	$(KUBECTL) create namespace topolvm-system
 	$(HELM) dependency build ../charts/topolvm/
 	$(HELM) install --namespace=topolvm-system topolvm ../charts/topolvm/ -f $(HELM_VALUES_FILE) $(BUILD_IMAGE_FLAG)
 	$(KUBECTL) wait --for=condition=available --timeout=120s -n topolvm-system deployments/topolvm-controller

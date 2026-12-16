@@ -4,9 +4,6 @@ controller:
 lvmd:
   managed: false
 
-cert-manager:
-  enabled: true
-
 storageClasses:
   - name: topolvm-provisioner
     storageClass:

@@ -786,8 +786,8 @@ securityContext:
   runAsGroup: 10000
 
 cert-manager:
-  # cert-manager.enabled -- Install cert-manager together.
-  ## ref: https://cert-manager.io/docs/installation/kubernetes/#installing-with-helm
+  # cert-manager.enabled -- DEPRECATED: Install cert-manager together. This will be removed in a future release. Install cert-manager separately instead.
+  ## ref: https://cert-manager.io/docs/installation/helm/
   enabled: false
 
 priorityClass:
