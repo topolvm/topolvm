@@ -1,1 +1,4 @@
-# TODO
+{{- if index .Values "cert-manager" "enabled" }}
+WARNING: cert-manager.enabled is deprecated and will be removed in a future release.
+Install cert-manager separately instead: https://cert-manager.io/docs/installation/helm/
+{{- end -}}

@@ -118,7 +118,6 @@ $ bin/helm dependency update charts/topolvm
 Please also update the version in the following files.
 
 - `versions.mk`
-- `docs/getting-started.md`
 
 #### Depending Tools
 

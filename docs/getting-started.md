@@ -1,7 +1,7 @@
 # Getting Started
 
 We provide a [Helm Chart](../charts/topolvm/) to install TopoLVM on Kubernetes.
-The chart depends on [cert-manager](https://cert-manager.io/). If you don't have cert-manager installed, you can install it with the Helm Chart.
+The chart depends on [cert-manager](https://cert-manager.io/). Install it in advance by following [the official instructions](https://cert-manager.io/docs/installation/).
 
 ## Prerequisites
 
@@ -30,15 +30,6 @@ helm install --namespace=topolvm-system topolvm topolvm/topolvm
 > topolvm-controller in the installed namespace, won't be used when a Pod or a PVC
 > is created in the same namespace, and TopoLVM's startup process won't get stuck
 > due to a circular dependency.
-
-If you want to install cert-manager together, use the following command instead.
-
-```sh
-CERT_MANAGER_VERSION=v1.17.4
-kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/${CERT_MANAGER_VERSION}/cert-manager.crds.yaml
-
-helm install --namespace=topolvm-system topolvm topolvm/topolvm --set cert-manager.enabled=true
-```
 
 Finally, check if TopoLVM is running. All TopoLVM pods should be running.
 
