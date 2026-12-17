@@ -134,6 +134,3 @@ storageClasses:
       volumeBindingMode: WaitForFirstConsumer
       additionalParameters:
         '{{ include "topolvm.pluginName" . }}/device-class': "volume-health"
-
-cert-manager:
-  enabled: true

@@ -287,13 +287,14 @@ common/remove-vg:
 
 .PHONY: common/setup-components
 common/setup-components: $(HELM) $(KUBECTL)
-	@echo apply certmanager CRDs
-	$(KUBECTL) apply -f https://github.com/cert-manager/cert-manager/releases/download/$(CERT_MANAGER_VERSION)/cert-manager.crds.yaml
+	@echo install cert-manager
+	$(HELM) repo add jetstack https://charts.jetstack.io
+	$(HELM) repo update
+	$(HELM) install --namespace=cert-manager --create-namespace cert-manager jetstack/cert-manager \
+		--version $(CERT_MANAGER_VERSION) --set crds.enabled=true --wait
 
 	@echo install TopoLVM
 	$(KUBECTL) create namespace topolvm-system
-	$(HELM) repo add jetstack https://charts.jetstack.io
-	$(HELM) repo update
 	$(HELM) dependency build ../../charts/topolvm/
 	$(HELM) install --namespace=topolvm-system topolvm ../../charts/topolvm/ $(patsubst %,-f %,$(HELM_VALUES_FILES))
 	$(KUBECTL) wait --for=condition=available --timeout=120s -n topolvm-system deployments/topolvm-controller
