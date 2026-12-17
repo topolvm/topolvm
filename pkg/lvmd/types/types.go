@@ -43,4 +43,8 @@ type LvcreateOptionClass struct {
 	Name string `json:"name"`
 	// Options are extra arguments to pass to lvcreate
 	Options []string `json:"options"`
+	// PhysicalVolumes are PVs (device paths or @tags) passed to lvcreate after the VG name
+	// to restrict allocation to them. This is an experimental feature; use it at your own risk.
+	// It is supported only for thick device-classes.
+	PhysicalVolumes []string `json:"physical-volumes"`
 }

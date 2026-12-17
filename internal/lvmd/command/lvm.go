@@ -28,6 +28,9 @@ const (
 // ErrNotFound is returned when a VG or LV is not found.
 var ErrNotFound = errors.New("not found")
 
+// ErrPhysicalVolumesNotSupported is returned when physical volumes are specified for a thin volume.
+var ErrPhysicalVolumesNotSupported = errors.New("physical volumes are not supported for thin volumes")
+
 // ErrNoMultipleOfSectorSize is returned when a volume is requested that is smaller than the minimum sector size.
 var ErrNoMultipleOfSectorSize = fmt.Errorf("cannot create volume as given size "+
 	"is not a multiple of %d and could get rejected", topolvm.MinimumSectorSize)
@@ -217,8 +220,10 @@ func (vg *VolumeGroup) convertLV(lv lv) *LogicalVolume {
 // name is a name of creating volume. size is volume size in bytes. volTags is a
 // list of tags to add to the volume.
 // lvcreateOptions are additional arguments to pass to lvcreate.
+// physicalVolumes are PVs (device paths or @tags) passed after the VG name
+// to restrict allocation to them.
 func (vg *VolumeGroup) CreateVolume(ctx context.Context, name string, size uint64, tags []string, stripe uint, stripeSize string,
-	lvcreateOptions []string) error {
+	lvcreateOptions []string, physicalVolumes []string) error {
 
 	if size%uint64(topolvm.MinimumSectorSize) != 0 {
 		return ErrNoMultipleOfSectorSize
@@ -238,6 +243,7 @@ func (vg *VolumeGroup) CreateVolume(ctx context.Context, name string, size uint6
 	}
 	lvcreateArgs = append(lvcreateArgs, lvcreateOptions...)
 	lvcreateArgs = append(lvcreateArgs, vg.Name())
+	lvcreateArgs = append(lvcreateArgs, physicalVolumes...)
 
 	return callLVM(ctx, lvcreateArgs...)
 }
@@ -398,7 +404,13 @@ func (t *ThinPool) FindVolume(ctx context.Context, name string) (*LogicalVolume,
 }
 
 // CreateVolume creates a thin volume from this pool.
-func (t *ThinPool) CreateVolume(ctx context.Context, name string, size uint64, tags []string, stripe uint, stripeSize string, lvcreateOptions []string) error {
+// physicalVolumes must be empty because a thin volume is allocated from the pool, not from PVs.
+func (t *ThinPool) CreateVolume(ctx context.Context, name string, size uint64, tags []string, stripe uint, stripeSize string,
+	lvcreateOptions []string, physicalVolumes []string) error {
+	if len(physicalVolumes) != 0 {
+		return ErrPhysicalVolumesNotSupported
+	}
+
 	lvcreateArgs := []string{
 		cmdLVCreate,
 		"-T",

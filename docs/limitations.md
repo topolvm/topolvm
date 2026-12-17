@@ -6,6 +6,7 @@
 - [Snapshots Can Be Created Only for Thin Volumes](#snapshots-can-be-created-only-for-thin-volumes)
 - [Snapshots Can Be Restored Only on the Same Node with the Source Volume](#snapshots-can-be-restored-only-on-the-same-node-with-the-source-volume)
 - [Use lvcreate-options at Your Own Risk](#use-lvcreate-options-at-your-own-risk)
+- [Restricting Allocation to Specific PVs is Experimental](#restricting-allocation-to-specific-pvs-is-experimental)
 - [Error when using TopoLVM on old Linux kernel hosts with official docker image](#error-when-using-topolvm-on-old-linux-kernel-hosts-with-official-docker-image)
 - [Restoring Snapshots or creating Clones with differing StorageClass from their source can fail](#restoring-snapshots-or-creating-clones-with-differing-storageclass-from-their-source-can-fail)
 - [In rare cases, the actual volume remains even after deleting the PVC](#in-rare-cases-the-actual-volume-remains-even-after-deleting-the-pvc)
@@ -81,6 +82,14 @@ This volume will use 100 GB in total since it is of type RAID1.
 The VG has 200 GB total and 100 GB spare configured so TopoLVM will now consider this VG full.
 
 For more details please see [this proposal](./proposals/lvcreate-options.md).
+
+## Restricting Allocation to Specific PVs is Experimental
+
+The `physical-volumes` field of an lvcreate-option-class is an experimental feature, and you use it at your own risk.
+TopoLVM checks free space and schedules volumes per device-class (VG), not per PV.
+So creating or expanding a volume can fail even when the VG has enough free space,
+and a PVC may stay pending if the scheduler picks a node where the target PVs are full.
+See [LVMd](./lvmd.md#restricting-allocation-to-specific-pvs-experimental) for details.
 
 ## Error when using TopoLVM on old Linux kernel hosts with official docker image
 
