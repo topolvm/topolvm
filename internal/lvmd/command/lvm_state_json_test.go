@@ -2,6 +2,7 @@ package command
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"slices"
 	"strings"
@@ -342,5 +343,19 @@ func TestLvmRetrieval(t *testing.T) {
 		return vg.name == vgName
 	}) {
 		t.Fatalf("Expected vgs to contains %s", vgName)
+	}
+}
+
+func TestLVUnmarshalEmptyTagsAndAttr(t *testing.T) {
+	var got lv
+	raw := []byte(`{"lv_name":"vol1","lv_tags":"","lv_attr":""}`)
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(got.tags) != 0 {
+		t.Fatalf("expected no tags for empty lv_tags, got %q", got.tags)
+	}
+	if got.isThinPool() {
+		t.Fatal("expected isThinPool() to return false for empty lv_attr")
 	}
 }
