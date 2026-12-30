@@ -104,6 +104,14 @@ It also adds `topolvm.io/node` finalizer to the `Node`.
 The finalizer will be processed by [`topolvm-controller`](./topolvm-controller.md)
 to clean up PVCs and associated Pods bound to the node.
 
+RBAC can't limit a service account to the `Node` its pod runs on, so the `ClusterRole` of `topolvm-node` covers
+every `Node` and every `LogicalVolume`. Set `node.admissionPolicy.enabled` to `true` in the Helm Chart values to
+create [`ValidatingAdmissionPolicy`](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/)
+resources that deny `topolvm-node` changing:
+
+- a `Node` other than the one its pod runs on, and the `spec` and owner references of that one
+- a `LogicalVolume` whose `spec.nodeName` is not that `Node`
+
 ## Command-line Flags
 
 | Name                   | Type   | Default                         | Description                            |

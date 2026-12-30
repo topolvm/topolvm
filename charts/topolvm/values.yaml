@@ -297,6 +297,10 @@ node:
   # only with the CSIVolumeHealth feature gate enabled.
   volumeHealth: true
 
+  admissionPolicy:
+    # node.admissionPolicy.enabled -- If true, create ValidatingAdmissionPolicies which allow topolvm-node to change only the Node it runs on and the LogicalVolumes of that Node.
+    enabled: false
+
   # node.args -- Arguments to be passed to the command.
   args: []
 

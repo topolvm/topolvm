@@ -1,0 +1,70 @@
+{{- if .Values.node.admissionPolicy.enabled }}
+{{- $user := printf "system:serviceaccount:%s:%s-node" .Release.Namespace (include "topolvm.fullname" .) }}
+{{- $ownNodes := `request.userInfo.?extra["authentication.kubernetes.io/node-name"].orValue([])` }}
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: {{ template "topolvm.fullname" . }}-node-own-node
+  labels:
+    {{- include "topolvm.labels" . | nindent 4 }}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["*"]
+        operations: ["UPDATE"]
+        resources: ["nodes"]
+  matchConditions:
+    - name: topolvm-node
+      expression: request.userInfo.username == "{{ $user }}"
+  validations:
+    - expression: request.name in {{ $ownNodes }}
+      message: topolvm-node may change only the Node its pod runs on
+    - expression: object.?spec == oldObject.?spec
+      message: topolvm-node may not change the spec of a Node
+    - expression: object.metadata.?ownerReferences == oldObject.metadata.?ownerReferences
+      message: topolvm-node may not change the owner references of a Node
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: {{ template "topolvm.fullname" . }}-node-own-node
+  labels:
+    {{- include "topolvm.labels" . | nindent 4 }}
+spec:
+  policyName: {{ template "topolvm.fullname" . }}-node-own-node
+  validationActions: ["Deny"]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: {{ template "topolvm.fullname" . }}-node-own-logicalvolumes
+  labels:
+    {{- include "topolvm.labels" . | nindent 4 }}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["{{ include "topolvm.pluginName" . }}"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE", "DELETE"]
+        resources: ["logicalvolumes", "logicalvolumes/status"]
+  matchConditions:
+    - name: topolvm-node
+      expression: request.userInfo.username == "{{ $user }}"
+  validations:
+    - expression: >-
+        [object, oldObject].all(lv, lv == null || lv.spec.nodeName in {{ $ownNodes }})
+      message: topolvm-node may change only the LogicalVolumes of the Node its pod runs on
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: {{ template "topolvm.fullname" . }}-node-own-logicalvolumes
+  labels:
+    {{- include "topolvm.labels" . | nindent 4 }}
+spec:
+  policyName: {{ template "topolvm.fullname" . }}-node-own-logicalvolumes
+  validationActions: ["Deny"]
+{{- end }}

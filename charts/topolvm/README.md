@@ -102,6 +102,7 @@ See [Getting Started](https://github.com/topolvm/topolvm/blob/topolvm-chart-v17.
 | lvmd.volumes | list | `[]` | Specify volumes. |
 | node.additionalContainers | list | `[]` | Define extra containers to add to the Daemonset. Please ensure not to use any existing container names. |
 | node.additionalVolumes | list | `[]` | Specify additional volumes without conflicting with default volumes most useful for initContainers but available to all containers in the pod. |
+| node.admissionPolicy.enabled | bool | `false` | If true, create ValidatingAdmissionPolicies which allow topolvm-node to change only the Node it runs on and the LogicalVolumes of that Node. |
 | node.affinity | object | `{}` | Specify affinity. # ref: https://kubernetes.io/docs/concepts/configuration/assign-pod-node/#affinity-and-anti-affinity |
 | node.args | list | `[]` | Arguments to be passed to the command. |
 | node.csiRegistrar.args | list | `[]` | Arguments to be passed to the csi-registrar command. |
