@@ -18,6 +18,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
+	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
@@ -151,10 +152,18 @@ func testLogicalVolume() {
 }
 
 func createK8sClient() client.Client {
+	return newK8sClient(loadKubeConfig())
+}
+
+func loadKubeConfig() *rest.Config {
 	loadingRules := clientcmd.NewDefaultClientConfigLoadingRules()
 	kubeConfig := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(loadingRules, nil)
 	config, err := kubeConfig.ClientConfig()
 	Expect(err).ShouldNot(HaveOccurred())
+	return config
+}
+
+func newK8sClient(config *rest.Config) client.Client {
 	scheme := runtime.NewScheme()
 	utilruntime.Must(clientgoscheme.AddToScheme(scheme))
 	utilruntime.Must(topolvmv1.AddToScheme(scheme))

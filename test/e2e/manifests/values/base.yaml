@@ -55,6 +55,8 @@ lvmd:
 
 node:
   lvmdSocket: /tmp/topolvm/lvmd.sock
+  admissionPolicy:
+    enabled: true
 
 storageClasses:
   - name: topolvm-provisioner
