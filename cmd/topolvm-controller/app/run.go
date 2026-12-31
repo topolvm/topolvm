@@ -143,7 +143,7 @@ func subMain() error {
 
 	// gRPC service itself should run even when the manager is *not* a leader
 	// because CSI sidecar containers choose a leader.
-	err = mgr.Add(runners.NewGRPCRunner(grpcServer, config.csiSocket, false))
+	err = mgr.Add(runners.NewGRPCRunner(grpcServer, config.csiSocket, false, 0, ""))
 	if err != nil {
 		return err
 	}

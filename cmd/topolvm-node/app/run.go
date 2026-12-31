@@ -157,7 +157,7 @@ func subMain(ctx context.Context) error {
 		return err
 	}
 	csi.RegisterNodeServer(grpcServer, nodeServer)
-	err = mgr.Add(runners.NewGRPCRunner(grpcServer, config.csiSocket, false))
+	err = mgr.Add(runners.NewGRPCRunner(grpcServer, config.csiSocket, false, config.sidecarGID, config.registrationDir))
 	if err != nil {
 		return err
 	}

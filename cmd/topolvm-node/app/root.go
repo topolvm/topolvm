@@ -25,6 +25,8 @@ var config struct {
 	lvmd                 lvmd.Config
 	profilingBindAddress string
 	volumeHealth         bool
+	sidecarGID           int
+	registrationDir      string
 }
 
 var rootCmd = &cobra.Command{
@@ -65,6 +67,8 @@ func init() {
 	fs.StringVar(&cfgFilePath, "config", filepath.Join("/etc", "topolvm", "lvmd.yaml"), "config file")
 	fs.StringVar(&config.profilingBindAddress, "profiling-bind-address", "", "Bind pprof profiling to the given network address. If empty, profiling is disabled.")
 	fs.BoolVar(&config.volumeHealth, "enable-volume-health", true, "Report the volume condition in NodeGetVolumeStats. It runs LVM commands for every volume on every stats request, and kubelet uses the result only with the CSIVolumeHealth feature gate enabled.")
+	fs.IntVar(&config.sidecarGID, "sidecar-gid", 0, "Group that can connect to the CSI socket and write to registration-dir, so that the sidecars can run as non-root. If 0, only root can.")
+	fs.StringVar(&config.registrationDir, "registration-dir", "", "Directory where node-driver-registrar creates its socket. It is given to sidecar-gid.")
 
 	_ = viper.BindEnv("nodename", "NODE_NAME")
 	_ = viper.BindPFlag("nodename", fs.Lookup("nodename"))

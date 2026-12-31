@@ -126,6 +126,7 @@ See [Getting Started](https://github.com/topolvm/topolvm/blob/topolvm-chart-v17.
 | node.prometheus.podMonitor.relabelings | list | `[]` | RelabelConfigs to apply to samples before scraping. |
 | node.prometheus.podMonitor.scrapeTimeout | string | `""` | Scrape timeout. If not set, the Prometheus default scrape timeout is used. |
 | node.securityContext.privileged | bool | `true` |  |
+| node.sidecarSecurityContext | object | `{}` | Container securityContext of csi-registrar and liveness-probe. If `runAsGroup` is set, topolvm-node gives its CSI socket to that group so that the two can run as non-root. # ref: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/ |
 | node.tolerations | list | `[]` | Specify tolerations. # ref: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/ |
 | node.updateStrategy | object | `{}` | Specify updateStrategy. |
 | node.volumeHealth | bool | `true` | Specify whether to report the volume condition in NodeGetVolumeStats. It runs LVM commands for every volume on every stats request, and kubelet uses the result only with the CSIVolumeHealth feature gate enabled. |

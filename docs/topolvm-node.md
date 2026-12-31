@@ -113,6 +113,8 @@ to clean up PVCs and associated Pods bound to the node.
 | `metrics-bind-address` | string | `:8080`                         | Bind address for the metrics endpoint. |
 | `secure-metrics-server`| bool   | `false`                         | Secures the metrics server.            |
 | `enable-volume-health` | bool   | `true`                          | Report the volume condition.           |
+| `sidecar-gid`          | int    | `0`                             | Group that can connect to the CSI socket and write to `registration-dir`, so that the sidecars can run as non-root. If 0, only root can. |
+| `registration-dir`     | string |                                 | Directory where `node-driver-registrar` creates its socket. It is given to `sidecar-gid`. |
 | `nodename`             | string |                                 | `Node` resource name.                  |
 
 ## Environment Variables
