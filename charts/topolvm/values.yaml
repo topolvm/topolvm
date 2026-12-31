@@ -313,6 +313,13 @@ node:
   securityContext:
     privileged: true
 
+  # node.sidecarSecurityContext -- Container securityContext of csi-registrar and liveness-probe. If `runAsGroup` is set, topolvm-node gives its CSI socket to that group so that the two can run as non-root.
+  ## ref: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+  sidecarSecurityContext: {}
+    # runAsNonRoot: true
+    # runAsUser: 65532
+    # runAsGroup: 65532
+
   metrics:
     # node.metrics.enabled -- If true, enable scraping of metrics by Prometheus.
     enabled: true

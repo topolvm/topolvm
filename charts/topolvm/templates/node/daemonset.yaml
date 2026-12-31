@@ -70,6 +70,10 @@ spec:
             {{- if not .Values.node.volumeHealth }}
             - --enable-volume-health=false
             {{- end }}
+            {{- with (.Values.node.sidecarSecurityContext | default dict).runAsGroup }}
+            - --sidecar-gid={{ int64 . }}
+            - --registration-dir=/registration
+            {{- end }}
           {{- with .Values.node.args }}
           args: {{ toYaml . | nindent 12 }}
           {{- end }}
@@ -132,6 +136,10 @@ spec:
               mountPropagation: "Bidirectional"
             - name: devices-dir
               mountPath: /dev
+            {{- if (.Values.node.sidecarSecurityContext | default dict).runAsGroup }}
+            - name: registration-dir
+              mountPath: /registration
+            {{- end }}
             {{- end }}
 
         - name: csi-registrar
@@ -142,6 +150,9 @@ spec:
           {{- end }}
           {{- with .Values.image.pullPolicy }}
           imagePullPolicy: {{ . }}
+          {{- end }}
+          {{- with .Values.node.sidecarSecurityContext }}
+          securityContext: {{ toYaml . | nindent 12 }}
           {{- end }}
           command:
             - /csi-node-driver-registrar
@@ -198,6 +209,9 @@ spec:
           {{- with .Values.image.pullPolicy }}
           imagePullPolicy: {{ . }}
           {{- end }}
+          {{- with .Values.node.sidecarSecurityContext }}
+          securityContext: {{ toYaml . | nindent 12 }}
+          {{- end }}
           command:
             - /livenessprobe
             - --csi-address={{ .Values.node.kubeletWorkDirectory }}/plugins/{{ include "topolvm.pluginName" . }}/node/csi-topolvm.sock
@@ -225,8 +239,13 @@ spec:
             type: Directory
         - name: registration-dir
           hostPath:
+            {{- if (.Values.node.sidecarSecurityContext | default dict).runAsGroup }}
+            path: {{ .Values.node.kubeletWorkDirectory }}/plugins_registry/{{ include "topolvm.pluginName" . }}
+            type: DirectoryOrCreate
+            {{- else }}
             path: {{ .Values.node.kubeletWorkDirectory }}/plugins_registry/
             type: Directory
+            {{- end }}
         - name: node-plugin-dir
           hostPath:
             path: {{ .Values.node.kubeletWorkDirectory }}/plugins/{{ include "topolvm.pluginName" . }}/node
