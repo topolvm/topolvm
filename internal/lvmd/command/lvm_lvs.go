@@ -27,7 +27,7 @@ type lv struct {
 }
 
 func (u *lv) isThinPool() bool {
-	return len(u.attr) > 0 && u.attr[0] == 't'
+	return u.attr[0] == 't'
 }
 
 func (u *lv) UnmarshalJSON(data []byte) error {

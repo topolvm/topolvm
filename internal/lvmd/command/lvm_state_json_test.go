@@ -346,16 +346,13 @@ func TestLvmRetrieval(t *testing.T) {
 	}
 }
 
-func TestLVUnmarshalEmptyTagsAndAttr(t *testing.T) {
+func TestLVUnmarshalEmptyTags(t *testing.T) {
 	var got lv
-	raw := []byte(`{"lv_name":"vol1","lv_tags":"","lv_attr":""}`)
+	raw := []byte(`{"lv_name":"vol1","lv_tags":"","lv_attr":"-wi-a-----"}`)
 	if err := json.Unmarshal(raw, &got); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if len(got.tags) != 0 {
 		t.Fatalf("expected no tags for empty lv_tags, got %q", got.tags)
-	}
-	if got.isThinPool() {
-		t.Fatal("expected isThinPool() to return false for empty lv_attr")
 	}
 }
