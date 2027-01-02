@@ -74,7 +74,11 @@ func (u *lv) UnmarshalJSON(data []byte) error {
 	}
 
 	u.poolLV = temp.PoolLV
-	u.tags = strings.Split(temp.Tags, ",")
+	if temp.Tags != "" {
+		u.tags = strings.Split(temp.Tags, ",")
+	} else {
+		u.tags = nil
+	}
 	u.attr = temp.Attr
 	u.vgName = temp.VgName
 
